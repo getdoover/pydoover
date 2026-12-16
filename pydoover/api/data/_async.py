@@ -521,12 +521,17 @@ class AsyncDataClient(BaseClient):
         files: list[File] | None = None,
         message_id: int | None = None,
         organisation_id: int | None = None,
+        ttl: int | None = None,
     ) -> Message:
+        """``ttl`` is seconds until the message expires. Without one the
+        channel's ``default_ttl`` applies, then the organisation's retention."""
         payload: dict[str, Any] = {"data": data}
         if timestamp is not None:
             if isinstance(timestamp, datetime):
                 timestamp = int(timestamp.timestamp() * 1000)
             payload["ts"] = timestamp
+        if ttl is not None:
+            payload["ttl"] = ttl
 
         if message_id is not None:
             path = f"/agents/{agent_id}/channels/{channel_name}/messages/{message_id}"
