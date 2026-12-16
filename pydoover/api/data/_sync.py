@@ -495,8 +495,6 @@ class DataClient(BaseClient):
         organisation_id: int | None = None,
         ttl: int | None = None,
     ) -> Message:
-        """``ttl`` is seconds until the message expires. Without one the
-        channel's ``default_ttl`` applies, then the organisation's retention."""
         payload: dict[str, Any] = {"data": data}
         if timestamp is not None:
             if isinstance(timestamp, datetime):
