@@ -1,4 +1,4 @@
 __title__ = "pydoover"
-__version__ = "1.18.9"
+__version__ = "1.19.0"
 
 from . import *  # noqa: F403
