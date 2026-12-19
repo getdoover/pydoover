@@ -1927,3 +1927,12 @@ class AsyncDataClient(BaseClient):
             f"/agents/{agent_id}/token/confirm",
         )
         return ConfirmedDeviceToken.from_dict(data)
+
+    async def get_secret(
+        self, agent_id: int, name: str, version: int | None = None
+    ) -> dict[str, Any]:
+        return await self._request(
+            "GET",
+            f"/agents/{agent_id}/secrets/{name}",
+            params={"version": version},
+        )
