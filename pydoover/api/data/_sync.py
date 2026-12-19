@@ -1891,11 +1891,8 @@ class DataClient(BaseClient):
         )
         return ConfirmedDeviceToken.from_dict(data)
 
-    def get_secret(
-        self, agent_id: int, name: str, version: int | None = None
-    ) -> dict[str, Any]:
+    def get_secret(self, agent_id: int, name: str) -> dict[str, Any]:
         return self._request(
             "GET",
             f"/agents/{agent_id}/secrets/{name}/value",
-            params={"version": version},
         )
