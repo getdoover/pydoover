@@ -37,7 +37,7 @@ from .config import ProcessorConfig
 from .data_client import ProcessorDataClient
 from ._logging import apply_log_levels, update_context
 from ..ui import UI, UICommandsManager
-from ..config import Schema
+from ..config import SECRET_REF_KEY, Schema, is_secret_ref
 
 
 log = logging.getLogger(__name__)
@@ -188,7 +188,9 @@ class Application:
 
         if self.config is not None:
             # if there's no config defined this can legitimately be None in which case don't bother.
-            self.config._inject_deployment_config(info.deployment_config)
+            self.config._inject_deployment_config(
+                await self._resolve_secrets(info.deployment_config)
+            )
 
         await self.tags.setup()
         await self.ui.setup()
@@ -202,6 +204,17 @@ class Application:
         self.proc_config.load_data(
             self.received_deployment_config.get("dv_proc_config")
         )
+
+    async def _resolve_secrets(self, data):
+        if is_secret_ref(data):
+            ref = data[SECRET_REF_KEY]
+            secret = await self.api.get_secret(ref["agent"], ref["name"])
+            return secret["value"]
+        if isinstance(data, dict):
+            return {k: await self._resolve_secrets(v) for k, v in data.items()}
+        if isinstance(data, list):
+            return [await self._resolve_secrets(v) for v in data]
+        return data
 
     async def _close(self):
         await self.api.close()

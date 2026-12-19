@@ -1601,4 +1601,55 @@ class LLMAPIKey(String):
         self._name = "dv-llm-api-key"
 
 
+SECRET_REF_KEY = "$secret"
+
+
+def is_secret_ref(value: Any) -> bool:
+    return isinstance(value, dict) and isinstance(value.get(SECRET_REF_KEY), dict)
+
+
+class Secret(ConfigElement):
+    """A value held in the organisation's secrets store.
+
+    Deployment config holds a reference (``{"$secret": {"agent": ..., "name": ...}}``)
+    which is resolved to the plain string before the app sees it.
+    """
+
+    _type = "object"
+    value: str
+
+    def __init__(self, display_name: str, **kwargs):
+        kwargs.setdefault("format", "doover-secret")
+        super().__init__(display_name, **kwargs)
+
+    @property
+    def value(self) -> str:
+        value = ConfigElement.value.fget(self)
+        if is_secret_ref(value):
+            ref = value[SECRET_REF_KEY]
+            raise ValueError(
+                f"Secret {self._name} ({ref.get('agent')}/{ref.get('name')}) has not been resolved."
+            )
+        return value
+
+    @value.setter
+    def value(self, value):
+        self._value = value
+
+    def to_dict(self):
+        res = super().to_dict()
+        res["properties"] = {
+            SECRET_REF_KEY: {
+                "type": "object",
+                "properties": {
+                    "agent": {"type": "string"},
+                    "name": {"type": "string"},
+                },
+                "required": ["agent", "name"],
+            }
+        }
+        res["required"] = [SECRET_REF_KEY]
+        return res
+
+
 ApplicationConfig = Schema
