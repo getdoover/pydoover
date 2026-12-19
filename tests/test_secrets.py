@@ -45,10 +45,10 @@ async def test_processor_resolves_secrets():
     )
     data = {
         "api_key": REF,
-        "other": [{"$secret": {"agent": "1", "name": "x", "version": 2}}],
+        "other": [{"$secret": {"agent": "1", "name": "x"}}],
         "n": 1,
     }
     resolved = await app._resolve_secrets(data)
     assert resolved == {"api_key": "hunter2", "other": ["hunter2"], "n": 1}
-    app.api.get_secret.assert_any_await("1", "x", 2)
+    app.api.get_secret.assert_any_await("1", "x")
     assert data["api_key"] == REF

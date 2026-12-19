@@ -1933,6 +1933,6 @@ class AsyncDataClient(BaseClient):
     ) -> dict[str, Any]:
         return await self._request(
             "GET",
-            f"/agents/{agent_id}/secrets/{name}",
+            f"/agents/{agent_id}/secrets/{name}/value",
             params={"version": version},
         )

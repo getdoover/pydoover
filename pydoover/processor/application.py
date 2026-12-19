@@ -208,9 +208,7 @@ class Application:
     async def _resolve_secrets(self, data):
         if is_secret_ref(data):
             ref = data[SECRET_REF_KEY]
-            secret = await self.api.get_secret(
-                ref["agent"], ref["name"], ref.get("version")
-            )
+            secret = await self.api.get_secret(ref["agent"], ref["name"])
             return secret["value"]
         if isinstance(data, dict):
             return {k: await self._resolve_secrets(v) for k, v in data.items()}

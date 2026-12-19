@@ -1644,7 +1644,6 @@ class Secret(ConfigElement):
                 "properties": {
                     "agent": {"type": "string"},
                     "name": {"type": "string"},
-                    "version": {"type": "integer"},
                 },
                 "required": ["agent", "name"],
             }
