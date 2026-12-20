@@ -13,16 +13,33 @@ class SecretConfig(config.Schema):
     api_key = config.Secret("API Key")
 
 
-def test_secret_loads_plain_string():
+@pytest.fixture(autouse=True)
+def no_fetcher():
+    yield
+    config.set_secret_fetcher(None)
+
+
+@pytest.mark.asyncio
+async def test_fetch_returns_plain_string():
     c = SecretConfig()
     c._inject_deployment_config({"api_key": "hunter2"})
-    assert c.api_key.value == "hunter2"
+    assert await c.api_key.fetch() == "hunter2"
 
 
-def test_secret_unresolved_reference_raises():
+@pytest.mark.asyncio
+async def test_fetch_reads_reference():
+    fetcher = AsyncMock(return_value="hunter2")
+    config.set_secret_fetcher(fetcher)
     c = SecretConfig()
     c._inject_deployment_config({"api_key": REF})
-    with pytest.raises(ValueError, match="not been resolved"):
+    assert await c.api_key.fetch() == "hunter2"
+    fetcher.assert_awaited_once_with(123, "api_key")
+
+
+def test_value_points_to_fetch():
+    c = SecretConfig()
+    c._inject_deployment_config({"api_key": REF})
+    with pytest.raises(ValueError, match=r"await config.api_key.fetch\(\)"):
         _ = c.api_key.value
 
 
@@ -33,22 +50,12 @@ def test_secret_schema_accepts_reference():
 
 
 @pytest.mark.asyncio
-async def test_processor_resolves_secrets():
+async def test_processor_reads_each_secret_once_per_invocation():
     app = Application()
-    app.api.get_secret = AsyncMock(
-        return_value={
-            "agent_id": "123",
-            "name": "api_key",
-            "version": 2,
-            "value": "hunter2",
-        }
-    )
-    data = {
-        "api_key": REF,
-        "other": [{"$secret": {"agent": "1", "name": "x"}}],
-        "n": 1,
-    }
-    resolved = await app._resolve_secrets(data)
-    assert resolved == {"api_key": "hunter2", "other": ["hunter2"], "n": 1}
-    app.api.get_secret.assert_any_await("1", "x")
-    assert data["api_key"] == REF
+    app.api.get_secret = AsyncMock(return_value={"value": "hunter2"})
+    fetch = app._secret_fetcher()
+    assert await fetch(123, "api_key") == "hunter2"
+    assert await fetch(123, "api_key") == "hunter2"
+    app.api.get_secret.assert_awaited_once_with(123, "api_key")
+    await app._secret_fetcher()(123, "api_key")
+    assert app.api.get_secret.await_count == 2

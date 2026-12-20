@@ -74,6 +74,8 @@ class MyConfig(Schema):
     name = String(default="example")
 ```
 
+`config.Secret` fields (passwords, API keys) have no `.value`: read them with `await self.config.x.fetch()` where they're used, in device apps and processors alike. See `docs/21-Config-Types.md`.
+
 ### UI Elements
 UI elements use a position counter system. All elements inherit from `Element` base class in `ui/element.py`. Key classes:
 - `Variable`, `NumericVariable`, `TextVariable` - read-only values

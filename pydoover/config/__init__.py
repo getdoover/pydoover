@@ -7,7 +7,7 @@ import re
 
 from dataclasses import dataclass
 from enum import EnumType, Enum as _Enum
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 from ..utils.utils import sanitize_display_name
 
@@ -1603,38 +1603,61 @@ class LLMAPIKey(String):
 
 SECRET_REF_KEY = "$secret"
 
+SecretFetcher = Callable[[int, str], Awaitable[str]]
+_secret_fetcher: SecretFetcher | None = None
+
+
+def set_secret_fetcher(fetcher: SecretFetcher | None):
+    """Set by the application: how ``Secret.fetch`` reads a referenced secret."""
+    global _secret_fetcher
+    _secret_fetcher = fetcher
+
 
 def is_secret_ref(value: Any) -> bool:
     return isinstance(value, dict) and isinstance(value.get(SECRET_REF_KEY), dict)
 
 
 class Secret(ConfigElement):
-    """A value held in the organisation's secrets store.
+    """A value kept in the organisation's secrets store, such as a password.
 
-    Deployment config holds a reference (``{"$secret": {"agent": ..., "name": ...}}``)
-    which is resolved to the plain string before the app sees it.
+    Read it with ``await config.x.fetch()``, in device apps and processors alike.
+    Fetch it where you use it rather than keeping it: each call returns the
+    current value. A plain string (e.g. in a local config file) is returned as-is.
+
+    Examples
+    --------
+
+    >>> class MyAppConfig(config.Schema):
+    ...     camera_password = config.Secret("Camera Password")
+    >>> password = await self.config.camera_password.fetch()
     """
 
     _type = "object"
-    value: str
 
     def __init__(self, display_name: str, **kwargs):
         kwargs.setdefault("format", "doover-secret")
         super().__init__(display_name, **kwargs)
 
     @property
-    def value(self) -> str:
-        value = ConfigElement.value.fget(self)
-        if is_secret_ref(value):
-            ref = value[SECRET_REF_KEY]
-            raise ValueError(
-                f"Secret {self._name} ({ref.get('agent')}/{ref.get('name')}) has not been resolved."
-            )
-        return value
+    def value(self):
+        raise ValueError(
+            f"Secret fields have no .value; use `await config.{self._name}.fetch()`."
+        )
 
     @value.setter
     def value(self, value):
         self._value = value
+
+    async def fetch(self) -> str:
+        value = ConfigElement.value.fget(self)
+        if not is_secret_ref(value):
+            return value
+        if _secret_fetcher is None:
+            raise RuntimeError(
+                "No secret fetcher set; is this running in an application?"
+            )
+        ref = value[SECRET_REF_KEY]
+        return await _secret_fetcher(int(ref["agent"]), ref["name"])
 
     def to_dict(self):
         res = super().to_dict()

@@ -454,6 +454,27 @@ if app_key:
     data = self.get_tag("sensor_data", app_key=app_key)
 ```
 
+## Secret
+
+A value kept in the organisation's secrets store, such as a password or API key. The UI lets the user type a value or pick an existing secret; the deployment config holds only a reference to it.
+
+```python
+class MyConfig(config.Schema):
+    camera_password = config.Secret("Camera Password")
+```
+
+### Value Access
+
+Secrets have no `.value`. Read one with `await .fetch()`, the same in device apps and processors:
+
+```python
+password = await self.config.camera_password.fetch()
+```
+
+- Fetch it where you use it rather than keeping it: each call returns the current value, so a changed secret is picked up without a restart.
+- On a device, the Device Agent answers from its cache. In a processor, the first fetch of a secret in an invocation reads it from the cloud (an audited read); later fetches in that invocation reuse it. Secrets you never fetch are never read.
+- A plain string (e.g. in a local config file) is returned as-is.
+
 ## Variable
 
 Reference to a dynamic value from another configuration.
