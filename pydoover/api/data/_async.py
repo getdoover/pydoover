@@ -1928,7 +1928,46 @@ class AsyncDataClient(BaseClient):
         )
         return ConfirmedDeviceToken.from_dict(data)
 
+    async def list_secrets(
+        self, agent_id: int, inherited: bool = False
+    ) -> list[dict[str, Any]]:
+        """Secrets on an agent (metadata only). ``inherited`` adds those of the
+        groups above it, which it may use."""
+        params = {"inherited": "true"} if inherited else None
+        return await self._request("GET", f"/agents/{agent_id}/secrets", params=params)
+
+    async def get_secret_metadata(self, agent_id: int, name: str) -> dict[str, Any]:
+        return await self._request("GET", f"/agents/{agent_id}/secrets/{name}")
+
+    async def create_secret(
+        self, agent_id: int, name: str, value: str, description: str | None = None
+    ) -> dict[str, Any]:
+        data = {"name": name, "value": value}
+        if description is not None:
+            data["description"] = description
+        return await self._request("POST", f"/agents/{agent_id}/secrets", data=data)
+
+    async def update_secret(
+        self, agent_id: int, name: str, description: str | None
+    ) -> dict[str, Any]:
+        return await self._request(
+            "PATCH",
+            f"/agents/{agent_id}/secrets/{name}",
+            data={"description": description},
+        )
+
+    async def set_secret_value(
+        self, agent_id: int, name: str, value: str
+    ) -> dict[str, Any]:
+        return await self._request(
+            "PUT", f"/agents/{agent_id}/secrets/{name}/value", data={"value": value}
+        )
+
+    async def delete_secret(self, agent_id: int, name: str) -> None:
+        await self._request("DELETE", f"/agents/{agent_id}/secrets/{name}")
+
     async def get_secret(self, agent_id: int, name: str) -> dict[str, Any]:
+        """A secret's value. Every read is audited."""
         return await self._request(
             "GET",
             f"/agents/{agent_id}/secrets/{name}/value",
