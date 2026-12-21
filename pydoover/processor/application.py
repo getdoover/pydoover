@@ -37,7 +37,7 @@ from .config import ProcessorConfig
 from .data_client import ProcessorDataClient
 from ._logging import apply_log_levels, update_context
 from ..ui import UI, UICommandsManager
-from ..config import Schema
+from ..config import Schema, set_secret_fetcher
 
 
 log = logging.getLogger(__name__)
@@ -189,6 +189,7 @@ class Application:
         if self.config is not None:
             # if there's no config defined this can legitimately be None in which case don't bother.
             self.config._inject_deployment_config(info.deployment_config)
+        set_secret_fetcher(self._secret_fetcher())
 
         await self.tags.setup()
         await self.ui.setup()
@@ -202,6 +203,18 @@ class Application:
         self.proc_config.load_data(
             self.received_deployment_config.get("dv_proc_config")
         )
+
+    def _secret_fetcher(self):
+        # Each read is audited, so read each secret at most once per invocation.
+        cache = {}
+
+        async def fetch(agent_id: int, name: str) -> str:
+            if (agent_id, name) not in cache:
+                secret = await self.api.get_secret(agent_id, name)
+                cache[(agent_id, name)] = secret["value"]
+            return cache[(agent_id, name)]
+
+        return fetch
 
     async def _close(self):
         await self.api.close()

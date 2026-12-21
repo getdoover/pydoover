@@ -650,6 +650,26 @@ class DeviceAgentInterface(GRPCInterface):
         )
         return Aggregate.from_proto(resp.aggregate)
 
+    async def get_secret(self, agent_id: int, name: str) -> str:
+        """A secret referenced in this device's deployment config, from DDA's cache.
+
+        Apps normally use ``await config.x.fetch()`` instead.
+        """
+        resp = await self.make_request(
+            "GetSecret",
+            device_agent_pb2.GetSecretRequest(
+                header=device_agent_pb2.RequestHeader(app_id=self.app_key),
+                agent_id=agent_id,
+                name=name,
+            ),
+        )
+        if not resp.HasField("value"):
+            message = resp.response_header.response_message
+            if resp.response_header.response_code == 404:
+                raise NotFoundError(message)
+            raise DooverAPIError(f"Secret {agent_id}/{name} unavailable: {message}")
+        return resp.value
+
     @cli_command()
     async def fetch_turn_token(
         self,

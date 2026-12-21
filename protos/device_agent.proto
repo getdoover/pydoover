@@ -72,6 +72,8 @@ service deviceAgent {
   rpc GetMessages (GetMessagesRequest) returns (GetMessagesResponse) {}
   rpc ListChannels (ListChannelsRequest) returns (ListChannelsResponse) {}
   rpc FetchAttachment (FetchAttachmentRequest) returns (FetchAttachmentResponse) {}
+  // A secret referenced in this device's deployment_config.
+  rpc GetSecret (GetSecretRequest) returns (GetSecretResponse) {}
 
   rpc SendOneShotMessage (SendOneShotMessageRequest) returns (SendOneShotMessageResponse) {}
 }
@@ -202,6 +204,17 @@ message TempAPITokenResponse {
   string token = 2;
   string valid_until = 3;
   string endpoint = 4;
+}
+
+message GetSecretRequest {
+  RequestHeader header = 1;
+  uint64 agent_id = 2;
+  string name = 3;
+}
+
+message GetSecretResponse {
+  ResponseHeader response_header = 1;
+  optional string value = 2;
 }
 
 message TurnCredentialRequest {

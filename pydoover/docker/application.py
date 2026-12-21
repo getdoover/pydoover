@@ -50,7 +50,7 @@ from ..utils import (
     apply_diff,
     generate_diff,
 )
-from ..config import Schema
+from ..config import Schema, set_secret_fetcher
 
 log = logging.getLogger(__name__)
 
@@ -320,6 +320,9 @@ class Application:
             f"Waiting for DDA to start with a timeout of {self.dda_startup_timeout} seconds."
         )
         await self.device_agent.wait_until_healthy(self.dda_startup_timeout)
+        set_secret_fetcher(
+            lambda agent_id, name: self.device_agent.get_secret(agent_id, name)
+        )
 
         if self._config_fp is not None:
             if self.config is not None:

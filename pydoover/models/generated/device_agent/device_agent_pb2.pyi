@@ -235,6 +235,24 @@ class TempAPITokenResponse(_message.Message):
     endpoint: str
     def __init__(self, response_header: _Optional[_Union[ResponseHeader, _Mapping]] = ..., token: _Optional[str] = ..., valid_until: _Optional[str] = ..., endpoint: _Optional[str] = ...) -> None: ...
 
+class GetSecretRequest(_message.Message):
+    __slots__ = ("header", "agent_id", "name")
+    HEADER_FIELD_NUMBER: _ClassVar[int]
+    AGENT_ID_FIELD_NUMBER: _ClassVar[int]
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    header: RequestHeader
+    agent_id: int
+    name: str
+    def __init__(self, header: _Optional[_Union[RequestHeader, _Mapping]] = ..., agent_id: _Optional[int] = ..., name: _Optional[str] = ...) -> None: ...
+
+class GetSecretResponse(_message.Message):
+    __slots__ = ("response_header", "value")
+    RESPONSE_HEADER_FIELD_NUMBER: _ClassVar[int]
+    VALUE_FIELD_NUMBER: _ClassVar[int]
+    response_header: ResponseHeader
+    value: str
+    def __init__(self, response_header: _Optional[_Union[ResponseHeader, _Mapping]] = ..., value: _Optional[str] = ...) -> None: ...
+
 class TurnCredentialRequest(_message.Message):
     __slots__ = ("header", "camera_name")
     HEADER_FIELD_NUMBER: _ClassVar[int]
