@@ -13,7 +13,10 @@ from pydoover.api.data._iterators import (
 )
 from pydoover.models import Message
 from pydoover.models.data import BatchMessageResponse
-from pydoover.utils.snowflake import generate_snowflake_id_at
+from pydoover.utils.snowflake import (
+    generate_snowflake_id_at,
+    get_datetime_from_snowflake,
+)
 
 NOW = datetime.now(UTC)
 
@@ -69,6 +72,8 @@ class Fleet:
         self.messages, self.per_agent = messages, per_agent
 
     def fetch_multi_agent_messages(self, channel, agent_ids, *, before, after, **_):
+        span = get_datetime_from_snowflake(before) - get_datetime_from_snowflake(after)
+        assert span <= timedelta(days=2), span
         out, marks = [], []
         for agent in agent_ids:
             mine = [
@@ -134,10 +139,13 @@ def test_a_server_ignoring_order_raises():
 
 
 @pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
-def test_multi_agent_reads_every_window_once(asynchronous):
+@pytest.mark.parametrize(
+    "end", [NOW, datetime(2025, 1, 3, 12, tzinfo=UTC)], ids=["recent", "into-pre-2025"]
+)
+def test_multi_agent_reads_every_window_once(asynchronous, end):
     # Two agents, hourly, across 5 days: three 2-day windows, several pages each.
     fleet = [
-        _msg(NOW - timedelta(hours=h, minutes=a), a)
+        _msg(end - timedelta(hours=h, minutes=a), a)
         for a in (1, 2)
         for h in range(1, 120)
     ]
@@ -148,6 +156,7 @@ def test_multi_agent_reads_every_window_once(asynchronous):
         "c",
         [1, 2],
         asynchronous=asynchronous,
-        after=NOW - timedelta(days=5),
+        before=end,
+        after=end - timedelta(days=5),
     )
     assert got == sorted((m.id for m in fleet), reverse=True)
