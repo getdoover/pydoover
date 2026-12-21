@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
-from ._base import _to_snowflake
 from ...models import Message
+from ...utils.snowflake import generate_snowflake_id_at, get_datetime_from_snowflake
+from ._base import _to_snowflake
 
 if TYPE_CHECKING:
     from ._async import AsyncDataClient
@@ -14,8 +15,7 @@ if TYPE_CHECKING:
 
 DEFAULT_PAGE_SIZE = 50
 
-# 2 days in milliseconds, shifted into snowflake space (millis << 22).
-_TWO_DAYS_SNOWFLAKE = 2 * 24 * 60 * 60 * 1000 << 22
+_WINDOW = timedelta(days=2)
 
 Order = Literal["asc", "desc"]
 
@@ -59,7 +59,8 @@ class _WindowPager:
         self.exhausted = False
 
     def _floor(self, before: int) -> int:
-        floor = before - _TWO_DAYS_SNOWFLAKE
+        # Stepped in time, not ID space: IDs before 2025 use another layout.
+        floor = generate_snowflake_id_at(get_datetime_from_snowflake(before) - _WINDOW)
         return floor if self.start is None else max(floor, self.start)
 
     def advance(self, next_id: int | None) -> None:
