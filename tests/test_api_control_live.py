@@ -184,9 +184,7 @@ def test_api_control_live_staging_group_device_lifecycle():
                 parent_name=GROUP_A1_NAME,
                 child_name=group_name,
             )
-            assert {"agents", "groups", "organisation_users", "superusers"} <= set(
-                agents_payload
-            )
+            assert {"agents", "groups"} <= set(agents_payload)
             assert group_x_node["id"] == created_group_id
             assert group_x_node["archived"] is False
 

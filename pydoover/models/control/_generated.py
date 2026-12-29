@@ -588,8 +588,8 @@ class Agents(ControlModel):
             "fields": {
                 "groups": {'required': True, 'version': 'GroupSimpleSerializerDetail'},
                 "agents": {'required': True, 'version': 'AgentSerializerDetail'},
-                "organisation_users": {'required': True, 'version': 'OrganisationUserSerializerDetail'},
-                "superusers": {'required': True, 'version': 'PermissionUserSerializerDetail'},
+                "organisation_users": {'version': 'OrganisationUserSerializerDetail'},
+                "superusers": {'version': 'PermissionUserSerializerDetail'},
                 "sharing": {'required': True},
             },
         },

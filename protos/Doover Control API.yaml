@@ -22134,9 +22134,7 @@ components:
       required:
       - agents
       - groups
-      - organisation_users
       - sharing
-      - superusers
     AnalyticsBucketSerializerDetail:
       type: object
       properties:
