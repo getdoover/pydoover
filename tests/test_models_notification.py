@@ -24,7 +24,15 @@ from pydoover.models.data import (
 
 # Exactly the variant names accepted by the server enums.
 SERVER_SEVERITIES = {"Trace", "Debug", "Info", "Warn", "Critical"}
-SERVER_TYPES = {"Email", "Sms", "WebPush", "Http", "Placeholder", "FirebasePush"}
+SERVER_TYPES = {
+    "Email",
+    "Sms",
+    "WebPush",
+    "Http",
+    "Placeholder",
+    "FirebasePush",
+    "WhatsApp",
+}
 
 
 class TestWireEncoding:

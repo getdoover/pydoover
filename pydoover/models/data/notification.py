@@ -109,6 +109,7 @@ class NotificationType(_NameWireEnum):
     Http = 4
     Placeholder = 5
     FirebasePush = 6
+    WhatsApp = 7
 
 
 class NotificationSeverity(_NameWireEnum):
