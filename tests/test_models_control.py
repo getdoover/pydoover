@@ -3,6 +3,7 @@ import inspect
 
 import pydoover.models.control as control
 from pydoover.models.control import (
+    Agents,
     Application,
     CONTROL_SCHEMA_REGISTRY,
     ControlPage,
@@ -136,6 +137,19 @@ def test_required_non_nullable_fields_still_raise_when_missing_from_version_payl
         raise AssertionError(
             "Expected TypeError for missing required non-nullable field"
         )
+
+
+def test_agents_parses_without_organisation_users_and_superusers():
+    agents = Agents.from_version(
+        "AgentsSerializerDetail",
+        {"groups": [], "agents": [], "sharing": "disabled"},
+    )
+
+    assert agents.agents == []
+    assert agents.groups == []
+    assert agents.sharing == "disabled"
+    assert agents.organisation_users is None
+    assert agents.superusers is None
 
 
 def test_control_models_expose_field_annotations_for_type_checkers():
